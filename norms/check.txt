@@ -1,0 +1,1 @@
+controls 12334 | ages 50.00-90.00 | 122 ROIs | max |W(table) - W(model)| over 10213 patients = 4.01e-04 | 2.7 min

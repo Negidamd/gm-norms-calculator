@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gray Matter Norms Calculator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Gray Matter Norms Calculator</h1>
+  <p class="sub">Score regional gray matter volumes from CAT12 (neuromorphometrics atlas, 122 regions) against a normative model of
+  12,334 controls aged 50 to 90 from 10 cohorts. All computation happens in your browser; no data leave your computer.</p>
+  <p class="warn"><strong>Research use only.</strong> This tool is not a medical device and does not diagnose disease. Similarity to
+  group maps is descriptive.</p>
+</header>
+
+<main>
+<section class="card">
+  <h2>1. Load your data</h2>
+  <p>A CSV file with one row per scan and the columns <code>id</code>, <code>age</code> (years), <code>sex</code> (F or M),
+  <code>TIV_ml</code> (total intracranial volume in ml), <code>role</code> (control or patient; optional) and the 122 regional gray
+  matter volumes in ml, named as in the CAT12 neuromorphometrics atlas. <a href="example/template.csv" download>Download the column
+  template</a>.</p>
+  <div class="row">
+    <input type="file" id="file" accept=".csv,text/csv">
+    <button id="example">Load synthetic example</button>
+  </div>
+  <div id="loadmsg" class="msg"></div>
+</section>
+
+<section class="card" id="sitecard" hidden>
+  <h2>2. Site adaptation</h2>
+  <div id="sitemsg" class="msg"></div>
+</section>
+
+<section class="card" id="resultcard" hidden>
+  <h2>3. Results</h2>
+  <div class="row">
+    <label for="person">Scan</label>
+    <select id="person"></select>
+    <button id="download">Download W-scores for all scans (CSV)</button>
+  </div>
+  <div id="summary" class="summary"></div>
+  <div class="grid2">
+    <div>
+      <h3>Regions, lowest W first</h3>
+      <div class="legend"><span class="sw neg"></span> smaller than expected <span class="sw pos"></span> larger than expected
+      &nbsp;|&nbsp; W = (volume − expected) / expected SD, on the log scale</div>
+      <div id="bars"></div>
+    </div>
+    <div>
+      <h3>Similarity to published group maps <span class="tag">descriptive</span></h3>
+      <p class="small">Pearson correlation across the 122 regions between this scan's W-scores and each group's effect-size map
+      (group minus controls). It describes resemblance of the regional pattern only; it is not a probability of disease and was not
+      validated for classification. Groups whose map was not stable across control sets are not shown.</p>
+      <div id="sim"></div>
+    </div>
+  </div>
+  <h3>All regions</h3>
+  <div class="tablewrap"><table id="table"><thead><tr><th>Region</th><th>Volume, ml</th><th>Expected, ml</th><th>W</th><th>Percentile</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card">
+  <h2>About</h2>
+  <p class="small">The normative model is a Gaussian location-scale generalized additive model per region (mean: smooth function of
+  age by sex, sex and log TIV; log standard deviation: smooth function of age and sex), fitted on harmonized controls from ADNI,
+  ADNI-DOD, NACC, A4/LEARN, AIBL, OASIS-3, HABS-HD, WRAP, PPMI and PDBP. Volumes must come from the same pipeline: CAT12 12.9 segmentation
+  of 1.5 T or 3 T T1-weighted MRI, neuromorphometrics gray matter volumes. Scans from a scanner outside these cohorts carry a site
+  offset; scoring 20 or more of your own controls with <code>role = control</code> removes it per region. Without your own controls,
+  W-scores include that offset and should be read with caution. Ages outside 50 to 90 years are outside the model and are not
+  scored.</p>
+  <p class="small">Citation: Negida A. A Normative MRI Atlas of Gray Matter Volume Across Neurodegenerative Disorders (manuscript in
+  preparation). Code and model: see the repository README.</p>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

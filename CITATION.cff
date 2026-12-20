@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this calculator or the normative model, please cite it as below."
+title: "Gray Matter Norms Calculator"
+authors:
+  - family-names: Negida
+    given-names: Ahmed
+version: 1.0.0
+date-released: 2026-12-19
+license: MIT
