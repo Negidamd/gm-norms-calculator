@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gray Matter Norms Calculator — regional W-scores for 122 brain regions</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header>
@@ -27,7 +27,7 @@
 
   <div class="grid">
     <!-- INPUTS -->
-    <div class="card">
+    <div class="card inputcard">
       <h2>Patient input</h2>
       <label for="roi">Brain region <span class="unit">(type to search, or click it on the brain)</span></label>
       <input id="roi" list="roilist" value="Left Hippocampus" autocomplete="off">
@@ -55,6 +55,7 @@
     </div>
 
     <!-- RESULTS -->
+    <div class="rightcol">
     <div class="card">
       <h2>Result</h2>
       <div class="region" id="rname"></div>
@@ -65,36 +66,36 @@
       <p class="subline" id="subline"></p>
       <div class="chartblock">
         <h3>Position in the control reference distribution</h3>
-        <p class="cap">The bell curve is the normal reference (W ~ standard normal in controls). The shaded tails lie outside the
-           expected 95% range (|W| &gt; 1.96); the dashed line marks the extreme-deviation threshold used in the study
-           (W &lt; &minus;2.58, 0.5% of controls). The entered value is marked.</p>
-        <svg id="bell" viewBox="0 0 600 190" role="img" aria-label="Normal reference distribution with the W-score marked"></svg>
+        <p class="cap">The curve is the distribution of W-scores in the 12,334 reference controls for this region. The shaded tails
+           lie beyond W = &plusmn;1.96; the dashed line marks the extreme-deviation threshold used in the study (W &lt; &minus;2.58).
+           The entered value is marked. Percentiles and the expected 95% range come from this distribution.</p>
+        <svg id="bell" viewBox="0 0 600 180" role="img" aria-label="Normal reference distribution with the W-score marked"></svg>
       </div>
       <div class="stats">
         <div class="stat"><div class="k">Expected volume</div><div class="v" id="pred">&mdash;</div><div class="s" id="range"></div></div>
-        <div class="stat"><div class="k">Percentile</div><div class="v" id="pct">&mdash;</div><div class="s">among matched controls</div></div>
+        <div class="stat"><div class="k">Percentile</div><div class="v" id="pct">&mdash;</div><div class="s">among reference controls</div></div>
         <div class="stat"><div class="k">Deviation</div><div class="v" id="dev">&mdash;</div><div class="s">from the expected volume</div></div>
       </div>
       <div class="interp" id="interp"></div>
     </div>
-  </div>
-
-  <div class="card">
-    <h2>Brain map</h2>
-    <p class="cap">Template anatomy (fsaverage cortex and atlas deep structures), not the scan. The selected region is yellow; saved
-       entries are colored by their W-score. Drag to rotate, scroll to zoom, hover to read a region, click to select it.</p>
-    <div class="viewer">
-      <canvas id="brain"></canvas>
-      <div id="hover" class="hover"></div>
+    <div class="card">
+      <h2>Brain map</h2>
+      <p class="cap">Template anatomy (fsaverage cortex and atlas deep structures), not the scan. The selected region is yellow; saved
+         entries are colored by their W-score. Drag to rotate, scroll to zoom, hover to read a region, click to select it.</p>
+      <div class="viewer">
+        <canvas id="brain"></canvas>
+        <div id="hover" class="hover"></div>
+      </div>
+      <div class="vbar">
+        <div class="seg"><button data-mode="cortex" class="on">Cortex</button><button data-mode="deep">Deep structures</button></div>
+        <div class="seg"><button data-view="left">Left</button><button data-view="right">Right</button><button data-view="medialL">Left inner</button><button data-view="medialR">Right inner</button><button data-view="top">Top</button>
+          <button data-view="bottom">Bottom</button><button data-view="front">Front</button><button data-view="back">Back</button></div>
+      </div>
+      <div class="legend"><span><span class="grad"></span> W &minus;3 (smaller) to +3 (larger)</span>
+        <span><span class="dot" style="background:#f2b705"></span> selected region</span>
+        <span><span class="dot" style="background:#d1d1d1"></span> no entry</span></div>
     </div>
-    <div class="vbar">
-      <div class="seg"><button data-mode="cortex" class="on">Cortex</button><button data-mode="deep">Deep structures</button></div>
-      <div class="seg"><button data-view="left">Left</button><button data-view="right">Right</button><button data-view="medialL">Left inner</button><button data-view="medialR">Right inner</button><button data-view="top">Top</button>
-        <button data-view="bottom">Bottom</button><button data-view="front">Front</button><button data-view="back">Back</button></div>
     </div>
-    <div class="legend"><span><span class="grad"></span> W &minus;3 (smaller) to +3 (larger)</span>
-      <span><span class="dot" style="background:#f2b705"></span> selected region</span>
-      <span><span class="dot" style="background:#d1d1d1"></span> no entry</span></div>
   </div>
 
   <div class="card">
@@ -102,43 +103,6 @@
     <div class="tablewrap short"><table id="entries"><thead><tr><th>Region</th><th>Age</th><th>Sex</th><th>TIV, mL</th><th>Volume, mL</th>
       <th>Expected, mL (95% range)</th><th>W</th><th>Percentile</th><th></th></tr></thead><tbody></tbody></table></div>
     <p class="small">Save several regions to see them together on the brain.</p>
-  </div>
-
-  <div class="card">
-    <h2>Score many scans from a file</h2>
-    <p class="cap">A CSV file with one row per scan and the columns <code>id</code>, <code>age</code>, <code>sex</code> (F or M),
-       <code>TIV_ml</code>, <code>role</code> (control or patient; optional) and the 122 regional gray-matter volumes in mL, named as in the
-       CAT12 neuromorphometrics atlas. <a href="example/template.csv" download>Download the column template</a>.</p>
-    <div class="row">
-      <input type="file" id="file" accept=".csv,text/csv">
-      <button class="btn ghost" id="example">Load synthetic example</button>
-    </div>
-    <div id="loadmsg" class="msg"></div>
-    <div id="sitecard" hidden><h3>Site adaptation</h3><div id="sitemsg" class="msg"></div></div>
-    <div id="resultcard" hidden>
-      <div class="row">
-        <label for="person">Scan</label>
-        <select id="person"></select>
-        <button class="btn" id="showbrain">Show this scan on the brain</button>
-        <button class="btn ghost" id="download">Download W-scores (CSV)</button>
-      </div>
-      <div id="summary" class="summary"></div>
-      <div class="grid2">
-        <div>
-          <h3>Regions, lowest W first</h3>
-          <div id="bars"></div>
-        </div>
-        <div>
-          <h3>Similarity to published group maps <span class="tag">descriptive</span></h3>
-          <p class="cap">Pearson correlation across the 122 regions between this scan's W-scores and each group's effect-size map
-             (group minus controls). It describes resemblance of the regional pattern only; it is not a probability of disease and was
-             not validated for classification.</p>
-          <div id="sim"></div>
-        </div>
-      </div>
-      <h3>All regions</h3>
-      <div class="tablewrap"><table id="table"><thead><tr><th>Region</th><th>Volume, mL</th><th>Expected, mL</th><th>W</th><th>Percentile</th></tr></thead><tbody></tbody></table></div>
-    </div>
   </div>
 
   <div class="card pipeline">
@@ -153,8 +117,7 @@
           region-of-interest output, in <b>millilitres (mL)</b>. This is the value entered above.</li>
       <li><b>Head size.</b> Take <b>total intracranial volume (TIV)</b> from the same CAT12 run, in mL.</li>
       <li><b>Scanner.</b> The reference volumes were harmonized across cohorts and scanners. A scan from a scanner outside the
-          reference cohorts can carry a site offset; scoring 20 or more of that scanner's own controls in the file mode above removes
-          it region by region.</li>
+          reference cohorts can carry a site offset, so its W-score should be read with caution.</li>
     </ol>
   </div>
 
@@ -169,7 +132,7 @@
        (in preparation). &nbsp; ORCID 0000-0001-5363-6369 &middot; <a href="https://negida.com/">negida.com</a></p>
   </footer>
 </div>
-<script src="viewer.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="viewer.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

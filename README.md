@@ -3,7 +3,7 @@
 A browser calculator that scores regional gray matter volumes against a normative model of 12,334 controls aged 50 to 90 from
 10 cohorts (ADNI, ADNI-DOD, NACC, A4/LEARN, AIBL, OASIS-3, HABS-HD, WRAP, PPMI and PDBP). For each of the 122 neuromorphometrics gray
 matter regions it returns a W-score (deviation from the expected volume for age, sex and head size, in standard deviations) and its
-percentile, and describes how closely a scan's regional pattern resembles published group maps of neurodegenerative disorders.
+percentile, with the region shown on an interactive brain.
 
 **Research use only.** The calculator is not a medical device and does not diagnose disease. All computation runs in the browser;
 no data leave the user's computer.
@@ -15,27 +15,10 @@ volume (TIV, ml) and the region's gray matter volume (ml). The calculator return
 the same age, sex and head size, and the expected volume with its 95% range; every entry is colored on the brain by its W-score.
 Rotate the brain by dragging, zoom with the scroll wheel, and switch between the cortex and the deep structures.
 
-**Many scans.** Load a CSV file with one row per scan. Columns:
-
-| Column | Content |
-|---|---|
-| `id` | scan identifier |
-| `age` | age at the scan, years (50 to 90) |
-| `sex` | F or M |
-| `TIV_ml` | total intracranial volume, ml |
-| `role` | `control` or `patient` (optional; see site adaptation) |
-| 122 region columns | gray matter volume in ml, named as in the CAT12 neuromorphometrics atlas (see `example/template.csv`) |
-
 Volumes must come from the same pipeline as the model: CAT12 12.9 segmentation of 1.5 T or 3 T T1-weighted MRI and the
-neuromorphometrics atlas gray matter volumes, with TIV from the same CAT12 run.
-
-**Site adaptation.** Scans from a scanner outside the reference cohorts carry a site offset. With 20 or more of your own controls
-marked `role = control`, each region's W-scores are re-centered on those controls' mean and scaled by their standard deviation.
-Without them, W-scores include the offset and should be read with caution.
-
-**Similarity to group maps.** The Pearson correlation across the 122 regions between a scan's W-scores and each group's effect-size
-map (group minus controls) describes resemblance of the regional pattern. It is not a probability of disease and has not been
-validated for classification. Group maps whose pattern was not stable across independent control sets are not shown.
+neuromorphometrics atlas gray matter volumes, with TIV from the same CAT12 run. The reference volumes were harmonized across
+cohorts and scanners; a scan from a scanner outside the reference cohorts can carry a site offset, so its W-score should be read
+with caution.
 
 ## Model
 
@@ -46,8 +29,11 @@ grid, and the log-TIV coefficient:
 
 W = (log volume − [mean(age, sex) + b_tiv × (log TIV − reference log TIV)]) / SD(age, sex)
 
-with linear interpolation in age. `norms/group_maps.json` holds the Cohen's d map of each group against its reference controls.
-The files contain model predictions and group summaries only, no individual data.
+with linear interpolation in age. Control W-scores have mean 0 and SD 1 in every region, but their low tail is heavier than a
+standard normal (a median 0.9% of controls per region fall below −2.58, against 0.5% expected), so percentiles and ranges are taken
+from each region's own control distribution: `norms/w_dist.json` holds the density and cumulative share of the 12,334
+cross-fitted control W-scores on a grid from −5 to 5, clipped to the 0.5th–99.5th centiles. The files contain model predictions
+and group summaries only, no individual data.
 
 ## Files
 
@@ -56,10 +42,8 @@ The files contain model predictions and group summaries only, no individual data
 | `index.html`, `app.js`, `viewer.js`, `style.css` | the calculator and its WebGL brain viewer (no external dependencies) |
 | `norms/brain.json` | template brain meshes for the viewer: fsaverage5 cortex (pial semi-inflated) and neuromorphometrics deep structures, each vertex labeled with its region |
 | `norms/norms.json` | normative model tables |
-| `norms/group_maps.json` | group effect-size maps |
-| `example/template.csv` | column template |
-| `example/synthetic_example.csv` | synthetic scans generated from the model tables (not real participants) |
-| `analysis/` | the scripts that exported the model tables and group maps |
+| `norms/w_dist.json` | distribution of control W-scores per region (density, cumulative share, centiles) |
+| `analysis/` | the scripts that exported the model tables, the control W distributions and the brain meshes |
 
 ## Citation
 
@@ -79,4 +63,4 @@ study to be added.]
 
 ## License
 
-Code: MIT License (`LICENSE`). Model tables and group maps: CC BY-NC 4.0 (`LICENSE-DATA`).
+Code: MIT License (`LICENSE`). Model tables: CC BY-NC 4.0 (`LICENSE-DATA`).
