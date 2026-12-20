@@ -3,110 +3,173 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gray Matter Norms Calculator</title>
-<link rel="stylesheet" href="style.css?v=2">
+<title>Gray Matter Norms Calculator — regional W-scores for 122 brain regions</title>
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header>
-  <h1>Gray Matter Norms Calculator</h1>
-  <p class="sub">Compare a regional gray matter volume from CAT12 (neuromorphometrics atlas) with the volume expected for age, sex and
-  head size in 12,334 controls aged 50 to 90 from 10 cohorts. All computation happens in your browser; nothing is uploaded.</p>
-  <p class="warn"><strong>Research use only.</strong> This tool is not a medical device and does not diagnose disease.</p>
+  <div class="wrap">
+    <h1>Gray Matter Norms Calculator</h1>
+    <p>Convert a regional gray-matter volume into a normative <b>W-score</b> &mdash; how far it deviates from the volume
+       expected in controls of the same age, sex, and head size &mdash; for any of 122 brain regions, and see the region
+       on an interactive brain.</p>
+    <span class="pill">Research demonstrator &middot; runs entirely in your browser</span>
+  </div>
 </header>
+<div class="wrap">
+  <div class="disclaimer">
+    <b>Research and educational use only.</b> This is a demonstration of the normative model from a study in preparation. It is
+    <b>not a medical device</b>, is not validated for clinical use, and must not be used for diagnosis or patient management.
+    A valid W-score requires a regional volume measured with the <b>same imaging pipeline as the study</b> (see
+    <b>Required imaging pipeline</b> below). Control W-scores were computed by cross-fitting; the model has not yet been externally
+    validated. All values are computed locally &mdash; no data is transmitted or stored.
+  </div>
 
-<main>
-<section class="card">
-  <h2>Score a region</h2>
-  <div class="calc">
-    <div class="form">
-      <label>Brain region <span class="small">(type to search, or click a region on the brain)</span>
-        <input id="roi" list="roilist" placeholder="e.g. Left Hippocampus" autocomplete="off">
-        <datalist id="roilist"></datalist>
-      </label>
-      <div class="two">
-        <label>Age, years <input id="age" type="number" min="50" max="90" step="0.1" placeholder="50–90"></label>
-        <label>Sex <select id="sex"><option value="F">Female</option><option value="M">Male</option></select></label>
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="card">
+      <h2>Patient input</h2>
+      <label for="roi">Brain region <span class="unit">(type to search, or click it on the brain)</span></label>
+      <input id="roi" list="roilist" value="Left Hippocampus" autocomplete="off">
+      <datalist id="roilist"></datalist>
+      <label for="age">Age <span class="unit">(years)</span></label>
+      <input id="age" type="number" value="72" min="50" max="90" step="0.1">
+      <input id="ageR" type="range" class="slider" min="50" max="90" step="0.5" value="72" aria-label="Age slider">
+      <label>Sex</label>
+      <div class="seg" id="sex">
+        <button data-v="F" class="on">Female</button>
+        <button data-v="M">Male</button>
       </div>
-      <div class="two">
-        <label>Total intracranial volume, ml <input id="tiv" type="number" min="800" max="2500" step="1" placeholder="e.g. 1450"></label>
-        <label>Regional gray matter volume, ml <input id="vol" type="number" min="0" step="0.001" placeholder="e.g. 3.45"></label>
+      <label for="tiv">Total intracranial volume, TIV <span class="unit">(mL)</span></label>
+      <input id="tiv" type="number" value="1450" min="800" max="2500" step="1">
+      <input id="tivR" type="range" class="slider" min="1100" max="1900" step="5" value="1450" aria-label="TIV slider">
+      <label for="vol">Observed regional gray-matter volume <span class="unit">(mL)</span></label>
+      <input id="vol" type="number" value="3.000" min="0" step="0.001">
+      <input id="volR" type="range" class="slider" min="0" max="1" step="0.001" value="0.5" aria-label="Volume slider">
+      <div class="hint" id="volhint"></div>
+      <div class="warnmsg" id="calcmsg"></div>
+      <div class="btnrow">
+        <button class="btn" id="add">Save entry</button>
+        <button class="btn ghost" id="clear">Clear entries</button>
       </div>
-      <div class="row"><button id="add">Calculate W-score</button><button id="clear" class="ghost">Clear all</button></div>
-      <div id="calcmsg" class="msg"></div>
-      <div id="latest"></div>
     </div>
+
+    <!-- RESULTS -->
+    <div class="card">
+      <h2>Result</h2>
+      <div class="region" id="rname"></div>
+      <div class="hero">
+        <span class="wnum" id="wval">&mdash;</span>
+        <span class="badge" id="badge">&mdash;</span>
+      </div>
+      <p class="subline" id="subline"></p>
+      <div class="chartblock">
+        <h3>Position in the control reference distribution</h3>
+        <p class="cap">The bell curve is the normal reference (W ~ standard normal in controls). The shaded tails lie outside the
+           expected 95% range (|W| &gt; 1.96); the dashed line marks the extreme-deviation threshold used in the study
+           (W &lt; &minus;2.58, 0.5% of controls). The entered value is marked.</p>
+        <svg id="bell" viewBox="0 0 600 190" role="img" aria-label="Normal reference distribution with the W-score marked"></svg>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Expected volume</div><div class="v" id="pred">&mdash;</div><div class="s" id="range"></div></div>
+        <div class="stat"><div class="k">Percentile</div><div class="v" id="pct">&mdash;</div><div class="s">among matched controls</div></div>
+        <div class="stat"><div class="k">Deviation</div><div class="v" id="dev">&mdash;</div><div class="s">from the expected volume</div></div>
+      </div>
+      <div class="interp" id="interp"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Brain map</h2>
+    <p class="cap">Template anatomy (fsaverage cortex and atlas deep structures), not the scan. The selected region is yellow; saved
+       entries are colored by their W-score. Drag to rotate, scroll to zoom, hover to read a region, click to select it.</p>
     <div class="viewer">
       <canvas id="brain"></canvas>
       <div id="hover" class="hover"></div>
-      <div class="vbar">
-        <button data-mode="cortex" class="seg on">Cortex</button><button data-mode="deep" class="seg">Deep structures</button>
-        <span class="sep"></span>
-        <button data-view="left" class="seg">Left</button><button data-view="right" class="seg">Right</button>
-        <button data-view="top" class="seg">Top</button><button data-view="bottom" class="seg">Bottom</button>
-        <button data-view="front" class="seg">Front</button><button data-view="back" class="seg">Back</button>
-      </div>
-      <div class="legend"><span class="grad"></span> W from −3 (smaller, red) to +3 (larger, blue) · <span class="sw sel"></span> selected region
-        · drag to rotate, scroll to zoom, click to select</div>
     </div>
+    <div class="vbar">
+      <div class="seg"><button data-mode="cortex" class="on">Cortex</button><button data-mode="deep">Deep structures</button></div>
+      <div class="seg"><button data-view="left">Left</button><button data-view="right">Right</button><button data-view="medialL">Left inner</button><button data-view="medialR">Right inner</button><button data-view="top">Top</button>
+        <button data-view="bottom">Bottom</button><button data-view="front">Front</button><button data-view="back">Back</button></div>
+    </div>
+    <div class="legend"><span><span class="grad"></span> W &minus;3 (smaller) to +3 (larger)</span>
+      <span><span class="dot" style="background:#f2b705"></span> selected region</span>
+      <span><span class="dot" style="background:#d1d1d1"></span> no entry</span></div>
   </div>
-  <h3>Entries</h3>
-  <div class="tablewrap short"><table id="entries"><thead><tr><th>Region</th><th>Age</th><th>Sex</th><th>TIV, ml</th><th>Volume, ml</th>
-    <th>Expected, ml (95% range)</th><th>W</th><th>Percentile</th><th></th></tr></thead><tbody></tbody></table></div>
-  <p class="small">W = (log volume − expected log volume) / expected SD, from the normative model for that region; the 95% range is the
-  expected volume ± 1.96 SD. Volumes from scanners outside the reference cohorts can carry a site offset: for scans from a new scanner,
-  use the file option below with 20 or more of your own controls to remove it.</p>
-</section>
 
-<section class="card">
-  <h2>Score many scans from a file</h2>
-  <p>A CSV file with one row per scan and the columns <code>id</code>, <code>age</code>, <code>sex</code> (F or M), <code>TIV_ml</code>,
-  <code>role</code> (control or patient; optional) and the 122 regional gray matter volumes in ml, named as in the CAT12
-  neuromorphometrics atlas. <a href="example/template.csv" download>Download the column template</a>.</p>
-  <div class="row">
-    <input type="file" id="file" accept=".csv,text/csv">
-    <button id="example">Load synthetic example</button>
+  <div class="card">
+    <h2>Saved entries</h2>
+    <div class="tablewrap short"><table id="entries"><thead><tr><th>Region</th><th>Age</th><th>Sex</th><th>TIV, mL</th><th>Volume, mL</th>
+      <th>Expected, mL (95% range)</th><th>W</th><th>Percentile</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="small">Save several regions to see them together on the brain.</p>
   </div>
-  <div id="loadmsg" class="msg"></div>
-  <div id="sitecard" hidden><h3>Site adaptation</h3><div id="sitemsg" class="msg"></div></div>
-  <div id="resultcard" hidden>
+
+  <div class="card">
+    <h2>Score many scans from a file</h2>
+    <p class="cap">A CSV file with one row per scan and the columns <code>id</code>, <code>age</code>, <code>sex</code> (F or M),
+       <code>TIV_ml</code>, <code>role</code> (control or patient; optional) and the 122 regional gray-matter volumes in mL, named as in the
+       CAT12 neuromorphometrics atlas. <a href="example/template.csv" download>Download the column template</a>.</p>
     <div class="row">
-      <label for="person">Scan</label>
-      <select id="person"></select>
-      <button id="download">Download W-scores for all scans (CSV)</button>
-      <button id="showbrain" class="ghost">Show this scan on the brain</button>
+      <input type="file" id="file" accept=".csv,text/csv">
+      <button class="btn ghost" id="example">Load synthetic example</button>
     </div>
-    <div id="summary" class="summary"></div>
-    <div class="grid2">
-      <div>
-        <h3>Regions, lowest W first</h3>
-        <div id="bars"></div>
+    <div id="loadmsg" class="msg"></div>
+    <div id="sitecard" hidden><h3>Site adaptation</h3><div id="sitemsg" class="msg"></div></div>
+    <div id="resultcard" hidden>
+      <div class="row">
+        <label for="person">Scan</label>
+        <select id="person"></select>
+        <button class="btn" id="showbrain">Show this scan on the brain</button>
+        <button class="btn ghost" id="download">Download W-scores (CSV)</button>
       </div>
-      <div>
-        <h3>Similarity to published group maps <span class="tag">descriptive</span></h3>
-        <p class="small">Pearson correlation across the 122 regions between this scan's W-scores and each group's effect-size map
-        (group minus controls). It describes resemblance of the regional pattern only; it is not a probability of disease and was not
-        validated for classification.</p>
-        <div id="sim"></div>
+      <div id="summary" class="summary"></div>
+      <div class="grid2">
+        <div>
+          <h3>Regions, lowest W first</h3>
+          <div id="bars"></div>
+        </div>
+        <div>
+          <h3>Similarity to published group maps <span class="tag">descriptive</span></h3>
+          <p class="cap">Pearson correlation across the 122 regions between this scan's W-scores and each group's effect-size map
+             (group minus controls). It describes resemblance of the regional pattern only; it is not a probability of disease and was
+             not validated for classification.</p>
+          <div id="sim"></div>
+        </div>
       </div>
+      <h3>All regions</h3>
+      <div class="tablewrap"><table id="table"><thead><tr><th>Region</th><th>Volume, mL</th><th>Expected, mL</th><th>W</th><th>Percentile</th></tr></thead><tbody></tbody></table></div>
     </div>
-    <h3>All regions</h3>
-    <div class="tablewrap"><table id="table"><thead><tr><th>Region</th><th>Volume, ml</th><th>Expected, ml</th><th>W</th><th>Percentile</th></tr></thead><tbody></tbody></table></div>
   </div>
-</section>
 
-<section class="card">
-  <h2>About</h2>
-  <p class="small">The normative model is a Gaussian location-scale generalized additive model per region (mean: smooth function of
-  age by sex, sex and log TIV; log standard deviation: smooth function of age and sex), fitted on harmonized controls from ADNI,
-  ADNI-DOD, NACC, A4/LEARN, AIBL, OASIS-3, HABS-HD, WRAP, PPMI and PDBP. Volumes must come from the same pipeline: CAT12 12.9 segmentation
-  of 1.5 T or 3 T T1-weighted MRI, neuromorphometrics gray matter volumes, TIV from the same run. Ages outside 50 to 90 years are outside
-  the model. The brain display uses the fsaverage template surface with neuromorphometrics region labels; it shows template anatomy, not
-  the scan.</p>
-  <p class="small">Citation: Negida A. A Normative MRI Atlas of Gray Matter Volume Across Neurodegenerative Disorders (manuscript in
-  preparation).</p>
-</section>
-</main>
-<script src="viewer.js?v=2"></script>
-<script src="app.js?v=2"></script>
+  <div class="card pipeline">
+    <h2>Required imaging pipeline for a valid W-score</h2>
+    <p class="cap">The W-score is only meaningful if the regional volume is measured <b>exactly as in the study</b>. A value from a
+       different atlas, software package or version is not comparable and will give a misleading result.</p>
+    <ol class="steps">
+      <li><b>Scan.</b> A 1.5 T or 3 T T1-weighted volumetric MRI of a person aged <b>50 to 90 years</b>.</li>
+      <li><b>Segmentation.</b> Segment the scan with <span class="tag">CAT12 12.9</span> running under <span class="tag">SPM12</span>,
+          using the default preprocessing pipeline.</li>
+      <li><b>Regional volume.</b> Take the <b>gray-matter volume</b> of the region in the <b>neuromorphometrics atlas</b> from CAT12's
+          region-of-interest output, in <b>millilitres (mL)</b>. This is the value entered above.</li>
+      <li><b>Head size.</b> Take <b>total intracranial volume (TIV)</b> from the same CAT12 run, in mL.</li>
+      <li><b>Scanner.</b> The reference volumes were harmonized across cohorts and scanners. A scan from a scanner outside the
+          reference cohorts can carry a site offset; scoring 20 or more of that scanner's own controls in the file mode above removes
+          it region by region.</li>
+    </ol>
+  </div>
+
+  <footer>
+    <p><b>Model.</b> For each of the 122 regions, a Gaussian location&ndash;scale generalized additive model fitted in 12,334 harmonized
+       controls aged 50 to 90 years from 10 cohorts (ADNI, ADNI-DOD, NACC, A4/LEARN, AIBL, OASIS-3, HABS-HD, WRAP, PPMI and PDBP).
+       Location: smooth function of age by sex, sex and log TIV. Scale: log standard deviation as a smooth function of age, and sex.
+       <code>W = (ln observed &minus; &mu;(age, sex, TIV)) / &sigma;(age, sex)</code>; volumes are entered in mL and the logarithm is
+       applied internally. The model tables are in <a href="https://github.com/Negidamd/gm-norms-calculator">the
+       repository</a> (<code>norms/norms.json</code>).</p>
+    <p><b>Citation.</b> Negida A. <i>A Normative MRI Atlas of Gray Matter Volume Across Neurodegenerative Disorders.</i>
+       (in preparation). &nbsp; ORCID 0000-0001-5363-6369 &middot; <a href="https://negida.com/">negida.com</a></p>
+  </footer>
+</div>
+<script src="viewer.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

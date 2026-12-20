@@ -6,7 +6,7 @@ class BrainViewer {
     this.c = canvas; this.b = brain; this.onPick = onPick; this.onHover = onHover;
     const gl = this.gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: false });
     if (!gl) throw new Error("WebGL2 is not available in this browser");
-    this.yaw = Math.PI / 2; this.pitch = 0; this.dist = 330; this.mode = "cortex"; this.colourFn = () => null;
+    this.yaw = Math.PI / 2; this.pitch = 0; this.dist = 270; this.mode = "cortex"; this.hemi = "both"; this.rnorm = new Map(); this.colourFn = () => null;
     const vs = `#version 300 es
       in vec3 p; in vec3 n; in vec3 col; in float rid; uniform mat4 mvp; uniform mat4 mv; out vec3 vc; out vec3 vn; flat out float vr;
       void main(){ gl_Position = mvp * vec4(p,1.0); vn = mat3(mv) * n; vc = col; vr = rid; }`;
@@ -21,7 +21,7 @@ class BrainViewer {
     this.loc = { p: gl.getAttribLocation(pr, "p"), n: gl.getAttribLocation(pr, "n"), col: gl.getAttribLocation(pr, "col"), rid: gl.getAttribLocation(pr, "rid"),
                  mvp: gl.getUniformLocation(pr, "mvp"), mv: gl.getUniformLocation(pr, "mv"), pick: gl.getUniformLocation(pr, "pick") };
     this.meshes = [];
-    const add = (v, f, r, group, shift) => {                    // r: region per vertex (cortex) or one region (deep)
+    const add = (v, f, r, group, shift, hemi) => {                    // r: region per vertex (cortex) or one region (deep)
       const nv = v.length / 3, pos = new Float32Array(v), rid = new Float32Array(nv);
       for (let i = 0; i < nv; i++) { rid[i] = Array.isArray(r) ? r[i] : r; pos[3*i] += shift[0]; pos[3*i+1] += shift[1]; pos[3*i+2] += shift[2]; }
       const nrm = new Float32Array(nv * 3);
@@ -31,17 +31,21 @@ class BrainViewer {
         const nx = uy*wz-uz*wy, ny = uz*wx-ux*wz, nz = ux*wy-uy*wx;
         for (const k of [a, b, c]) { nrm[k] += nx; nrm[k+1] += ny; nrm[k+2] += nz; }
       }
+      if (Array.isArray(r)) for (let i = 0; i < nv; i++) {         // summed unit normals per region: which side a region faces
+        if (r[i] < 0) continue; const L = Math.hypot(nrm[3*i], nrm[3*i+1], nrm[3*i+2]) || 1, a = this.rnorm.get(r[i]) || [0, 0, 0];
+        a[0] += nrm[3*i] / L; a[1] += nrm[3*i+1] / L; a[2] += nrm[3*i+2] / L; this.rnorm.set(r[i], a);
+      }
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
       const buf = (data, loc, size) => { const bb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bb); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
         gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); return bb; };
       buf(pos, this.loc.p, 3); buf(nrm, this.loc.n, 3); buf(rid, this.loc.rid, 1);
       const colBuf = buf(new Float32Array(nv * 3), this.loc.col, 3);
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(f), gl.STATIC_DRAW);
-      this.meshes.push({ vao, colBuf, rid, count: f.length, group, nv });
+      this.meshes.push({ vao, colBuf, rid, count: f.length, group, nv, hemi });
     };
     const gap = 6;                                                 // small gap between hemispheres
-    add(brain.lh.v, brain.lh.f, brain.lh.r, "cortex", [-gap, 0, 0]);
-    add(brain.rh.v, brain.rh.f, brain.rh.r, "cortex", [gap, 0, 0]);
+    add(brain.lh.v, brain.lh.f, brain.lh.r, "cortex", [-gap, 0, 0], "lh");
+    add(brain.rh.v, brain.rh.f, brain.rh.r, "cortex", [gap, 0, 0], "rh");
     for (const s of brain.sub) {                                   // deep structures, pulled slightly apart from the centre
       let cx = 0, cy = 0, cz = 0; const n = s.v.length / 3;
       for (let i = 0; i < n; i++) { cx += s.v[3*i]; cy += s.v[3*i+1]; cz += s.v[3*i+2]; }
@@ -83,11 +87,21 @@ class BrainViewer {
     }
     this.draw();
   }
-  setMode(m) { this.mode = m; this.draw(); }
+  setMode(m) { this.mode = m; if (m === "deep") this.hemi = "both"; this.draw(); }
   view(name) {
     const V = { left: [Math.PI / 2, 0], right: [-Math.PI / 2, 0], front: [Math.PI, 0], back: [0, 0], top: [Math.PI / 2, Math.PI / 2],
-                bottom: [Math.PI / 2, -Math.PI / 2] };
-    [this.yaw, this.pitch] = V[name]; this.draw();
+                bottom: [Math.PI / 2, -Math.PI / 2], medialL: [-Math.PI / 2, 0], medialR: [Math.PI / 2, 0] };
+    [this.yaw, this.pitch] = V[name]; this.hemi = name === "medialL" ? "lh" : name === "medialR" ? "rh" : "both"; this.draw();
+  }
+  bestView(k) {                                                    // the view that faces a cortical region most directly
+    const n = this.rnorm.get(k); if (!n) return null;
+    const lhSide = this.meshes.some(m => m.hemi === "lh" && m.rid.includes(k));
+    const D = { top: [0, 0, 1], bottom: [0, 0, -1], front: [0, 1, 0], back: [0, -1, 0] };
+    if (lhSide) { D.left = [-1, 0, 0]; D.medialL = [1, 0, 0]; } else { D.right = [1, 0, 0]; D.medialR = [-1, 0, 0]; }
+    let best = null, bv = -Infinity;
+    for (const [name, d] of Object.entries(D)) { const v = (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) * (name.length > 6 || name === "left" || name === "right" ? 1.15 : 1);
+      if (v > bv) { bv = v; best = name; } }
+    return best;
   }
   matrices() {                                                     // column-major 4x4; model space = MNI (x right, y anterior, z up)
     const w = this.c.width, h = this.c.height, a = w / h, f = 1 / Math.tan(0.35), near = 10, far = 2000;
@@ -109,6 +123,7 @@ class BrainViewer {
     gl.uniformMatrix4fv(this.loc.mvp, false, MVP); gl.uniformMatrix4fv(this.loc.mv, false, MV); gl.uniform1i(this.loc.pick, pick ? 1 : 0);
     for (const m of this.meshes) {
       if ((this.mode === "cortex") !== (m.group === "cortex")) continue;
+      if (m.hemi && this.hemi !== "both" && m.hemi !== this.hemi) continue;
       gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
