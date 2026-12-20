@@ -10,7 +10,12 @@ no data leave the user's computer.
 
 ## Use
 
-Open the calculator page, load a CSV file and read the results. Columns:
+**One region.** Choose a region from the list, or click it on the interactive brain, and enter age, sex, total intracranial
+volume (TIV, ml) and the region's gray matter volume (ml). The calculator returns the W-score, its percentile among controls of
+the same age, sex and head size, and the expected volume with its 95% range; every entry is colored on the brain by its W-score.
+Rotate the brain by dragging, zoom with the scroll wheel, and switch between the cortex and the deep structures.
+
+**Many scans.** Load a CSV file with one row per scan. Columns:
 
 | Column | Content |
 |---|---|
@@ -48,7 +53,8 @@ The files contain model predictions and group summaries only, no individual data
 
 | Path | Content |
 |---|---|
-| `index.html`, `app.js`, `style.css` | the calculator (no external dependencies) |
+| `index.html`, `app.js`, `viewer.js`, `style.css` | the calculator and its WebGL brain viewer (no external dependencies) |
+| `norms/brain.json` | template brain meshes for the viewer: fsaverage5 cortex (pial semi-inflated) and neuromorphometrics deep structures, each vertex labeled with its region |
 | `norms/norms.json` | normative model tables |
 | `norms/group_maps.json` | group effect-size maps |
 | `example/template.csv` | column template |
@@ -59,6 +65,11 @@ The files contain model predictions and group summaries only, no individual data
 
 Negida A. A Normative MRI Atlas of Gray Matter Volume Across Neurodegenerative Disorders. Manuscript in preparation. See
 `CITATION.cff`.
+
+## Brain display
+
+The viewer shows template anatomy, not the scan: the FreeSurfer fsaverage surface (fsaverage5 resolution) with regions taken from
+the neuromorphometrics atlas distributed with CAT12 (Neuromorphometrics, Inc.).
 
 ## Data sources
 
