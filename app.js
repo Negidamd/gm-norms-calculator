@@ -7,7 +7,7 @@ let ENTRIES = [], SELECTED = -1, SHOWN = null;                 // SHOWN: W vecto
 const $ = (id) => document.getElementById(id);
 
 async function init() {
-  [NORMS, GROUPS, BRAIN] = await Promise.all(["norms/norms.json", "norms/group_maps.json", "norms/brain.json"].map(u => fetch(u).then(r => r.json())));
+  [NORMS, GROUPS, BRAIN] = await Promise.all(["norms/norms.json", "norms/group_maps.json", "norms/brain.json"].map(u => fetch(u + "?v=2").then(r => r.json())));
   $("roilist").innerHTML = NORMS.rois.map(r => `<option value="${r}">`).join("");
   try {
     VIEW = new BrainViewer($("brain"), BRAIN, (r) => selectRegion(r, true), (r) => { $("hover").textContent = r >= 0 ? NORMS.rois[r] + wText(r) : ""; });
